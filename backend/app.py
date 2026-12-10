@@ -17,9 +17,14 @@ app = Flask(__name__)
 def db() -> sqlite3.Connection:
     conn = getattr(g, "_db", None)
     if conn is None:
+        # isolation_level=None gives manual BEGIN/COMMIT control.
+        # WAL lets readers run concurrently with the writer.
+        # busy_timeout tells SQLite to wait instead of erroring on contention.
         conn = sqlite3.connect(DB_PATH, isolation_level=None)
         conn.row_factory = sqlite3.Row
         conn.execute("PRAGMA foreign_keys = ON")
+        conn.execute("PRAGMA journal_mode = WAL")
+        conn.execute("PRAGMA busy_timeout = 5000")
         g._db = conn
     return conn
 
@@ -253,22 +258,59 @@ def report():
 
     where_sql = ("WHERE " + " AND ".join(where)) if where else ""
 
-    workouts = [dict(r) for r in db().execute(
-        "SELECT w.workout_id, w.workout_date, w.workout_type, w.duration_min, "
-        "       w.rating, g.name AS gym_name "
-        "FROM Workouts w JOIN Gyms g ON g.gym_id = w.gym_id "
-        f"{where_sql} ORDER BY w.workout_date DESC, w.workout_id DESC",
-        params,
-    ).fetchall()]
+    conn = db()
+    # Wrap the report's three SELECTs in one read transaction so every number
+    # comes from a single consistent snapshot (see STAGE3 transactions discussion).
+    conn.execute("BEGIN")
+    try:
+        workouts = [dict(r) for r in conn.execute(
+            "SELECT w.workout_id, w.workout_date, w.workout_type, w.duration_min, "
+            "       w.rating, g.name AS gym_name "
+            "FROM Workouts w JOIN Gyms g ON g.gym_id = w.gym_id "
+            f"{where_sql} ORDER BY w.workout_date DESC, w.workout_id DESC",
+            params,
+        ).fetchall()]
 
-    stats = dict(db().execute(
-        "SELECT COUNT(*) AS workout_count, "
-        "       COALESCE(SUM(w.duration_min), 0) AS total_minutes, "
-        "       COALESCE(AVG(w.duration_min), 0) AS avg_duration, "
-        "       COALESCE(AVG(w.rating), 0)       AS avg_rating "
-        f"FROM Workouts w {where_sql}",
-        params,
-    ).fetchone())
+        stats = dict(conn.execute(
+            "SELECT COUNT(*) AS workout_count, "
+            "       COALESCE(SUM(w.duration_min), 0) AS total_minutes, "
+            "       COALESCE(AVG(w.duration_min), 0) AS avg_duration, "
+            "       COALESCE(AVG(w.rating), 0)       AS avg_rating "
+            f"FROM Workouts w {where_sql}",
+            params,
+        ).fetchone())
+
+        # Total volume across the filtered workouts' exercise rows.
+        volume_row = conn.execute(
+            "SELECT COALESCE(SUM(we.sets * we.reps * we.weight_lbs), 0) AS total_volume "
+            "FROM WorkoutExercises we "
+            "WHERE we.workout_id IN ("
+            f"    SELECT w.workout_id FROM Workouts w {where_sql}"
+            ")",
+            params,
+        ).fetchone()
+        stats["total_volume"] = volume_row["total_volume"]
+
+        # Top exercise by number of sets across the filtered workouts.
+        # Grouping by we.exercise_id is what idx_we_exercise supports.
+        top = conn.execute(
+            "SELECT e.name AS exercise_name, SUM(we.sets) AS total_sets "
+            "FROM WorkoutExercises we "
+            "JOIN Exercises e ON e.exercise_id = we.exercise_id "
+            "WHERE we.workout_id IN ("
+            f"    SELECT w.workout_id FROM Workouts w {where_sql}"
+            ") "
+            "GROUP BY we.exercise_id "
+            "ORDER BY total_sets DESC, e.name ASC "
+            "LIMIT 1",
+            params,
+        ).fetchone()
+        stats["top_exercise"] = dict(top) if top else None
+
+        conn.execute("COMMIT")
+    except Exception:
+        conn.execute("ROLLBACK")
+        raise
 
     return jsonify({"stats": stats, "workouts": workouts})
 

@@ -22,7 +22,12 @@ type WorkoutRow = {
 type WExerciseIn = { exercise_id: number; sets: number; reps: number; weight_lbs: number }
 type WorkoutDetail = WorkoutRow & { exercises: WExerciseIn[] }
 type ReportResp = {
-  stats: { workout_count: number; total_minutes: number; avg_duration: number; avg_rating: number }
+  stats: {
+    workout_count: number; total_minutes: number
+    avg_duration: number; avg_rating: number
+    total_volume: number
+    top_exercise: { exercise_name: string; total_sets: number } | null
+  }
   workouts: Array<{
     workout_id: number; workout_date: string; workout_type: WType
     duration_min: number; rating: number; gym_name: string
@@ -329,11 +334,16 @@ async function runReport(fromButton = false): Promise<void> {
   try {
     const data = await api<ReportResp>(`/api/report${qs.toString() ? '?' + qs : ''}`)
     const s = data.stats
+    const top = s.top_exercise
+      ? `${esc(s.top_exercise.exercise_name)} (${s.top_exercise.total_sets} sets)`
+      : '—'
     $('#r-stats').innerHTML =
       `<p><b>${s.workout_count}</b> workouts · ` +
       `total <b>${s.total_minutes}</b> min · ` +
       `avg duration <b>${s.avg_duration.toFixed(1)}</b> min · ` +
-      `avg rating <b>${s.avg_rating.toFixed(2)}</b></p>`
+      `avg rating <b>${s.avg_rating.toFixed(2)}</b> · ` +
+      `volume <b>${s.total_volume.toFixed(0)}</b> lbs · ` +
+      `top exercise <b>${top}</b></p>`
     const table = $('#r-table')
     if (data.workouts.length === 0) {
       table.innerHTML = '<p>No workouts match these filters.</p>'

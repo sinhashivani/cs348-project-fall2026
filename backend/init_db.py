@@ -1,7 +1,10 @@
 """Recreate backend/workout.db from schema.sql and seed deterministic sample data.
 
-Run from the backend/ directory:   python init_db.py
+Run from the backend/ directory:
+    python init_db.py           # ~35 workouts (demo)
+    python init_db.py --big     # ~20,000 workouts (for index benchmarks)
 """
+import argparse
 import os
 import random
 import sqlite3
@@ -47,13 +50,20 @@ EXERCISES = [
 
 WORKOUT_TYPES = ("Strength", "Cardio", "Mixed")
 
-# Window: Sep 1 2026 through today (2026-11-09). No future dates.
+# Window: Sep 1 2026 through today (2026-12-09). No future dates.
 START_DATE = date(2026, 9, 1)
-END_DATE   = date(2026, 11, 9)
-NUM_WORKOUTS = 35
+END_DATE   = date(2026, 12, 9)
+NUM_WORKOUTS_SMALL = 35
+NUM_WORKOUTS_BIG   = 20_000
 
 
 def main() -> None:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--big", action="store_true",
+                        help=f"seed ~{NUM_WORKOUTS_BIG} workouts (for index benchmarks)")
+    args = parser.parse_args()
+    num_workouts = NUM_WORKOUTS_BIG if args.big else NUM_WORKOUTS_SMALL
+
     if os.path.exists(DB_PATH):
         os.remove(DB_PATH)
 
@@ -62,6 +72,7 @@ def main() -> None:
         with open(SCHEMA_PATH, "r", encoding="utf-8") as f:
             conn.executescript(f.read())
         conn.execute("PRAGMA foreign_keys = ON")
+        conn.execute("PRAGMA journal_mode = WAL")
 
         cur = conn.cursor()
 
@@ -86,7 +97,7 @@ def main() -> None:
         strength_ex = [eid for (eid, mg) in ex_rows if mg != "Cardio"]
 
         total_days = (END_DATE - START_DATE).days
-        for _ in range(NUM_WORKOUTS):
+        for _ in range(num_workouts):
             d = START_DATE + timedelta(days=rng.randint(0, total_days))
             gym_id = rng.choice(gym_ids)
             wtype = rng.choice(WORKOUT_TYPES)

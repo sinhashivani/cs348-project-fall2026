@@ -7,8 +7,16 @@ __pycache__/
 *.pyc
 .env
 
-# Generated database (recreate with: python backend/init_db.py)
-backend/workout.db
+# SQLite databases and WAL/SHM sidecars (recreate with: python backend/init_db.py)
+*.db
+*.db-wal
+*.db-shm
 
-# Node
+# Node / Vite
 node_modules/
+dist/
+
+# OS / editor
+.DS_Store
+.vscode/
+.idea/
