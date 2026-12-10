@@ -1,0 +1,102 @@
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  font-family: system-ui, sans-serif;
+  background: #fff;
+  color: #1b1f24;
+}
+
+#app { max-width: 1000px; margin: 0 auto; padding: 1rem; }
+
+h1 { font-size: 1.4rem; margin: 0 0 1rem; }
+h2 { margin: 0 0 0.75rem; font-size: 1.1rem; }
+h3 { margin: 1rem 0 0.4rem; font-size: 0.95rem; }
+
+.card {
+  border: 1px solid #d9dde3;
+  border-radius: 6px;
+  padding: 1rem 1.1rem;
+  margin-bottom: 1.25rem;
+  background: #fff;
+}
+
+.card-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 0.75rem;
+}
+.card-header h2 { margin: 0; }
+
+/* Labels are flex-columns so the caption sits above the control. */
+label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  font-size: 0.8rem;
+  color: #5c6672;
+}
+
+input, select, button {
+  font: inherit;
+  padding: 0.4rem 0.55rem;
+  border: 1px solid #d9dde3;
+  border-radius: 4px;
+  background: #fff;
+  color: #1b1f24;
+  font-size: 0.95rem;
+}
+button { cursor: pointer; background: #f6f7fa; }
+button[type="submit"] { background: #2b6cb0; color: #fff; border-color: #2b6cb0; }
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 0.75rem 0.9rem;
+}
+.grid .wide { grid-column: 1 / -1; }
+
+.actions {
+  display: flex;
+  gap: 0.6rem;
+  margin-top: 0.9rem;
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+.ex-row {
+  display: grid;
+  grid-template-columns: 1.1fr 1.4fr 0.6fr 0.6fr 0.9fr auto;
+  gap: 0.55rem;
+  align-items: end;
+  margin-bottom: 0.6rem;
+}
+.ex-row button { align-self: end; padding: 0.4rem 0.7rem; }
+
+table { width: 100%; border-collapse: collapse; margin-top: 0.6rem; }
+th, td {
+  text-align: left;
+  padding: 0.5rem 0.6rem;
+  border-bottom: 1px solid #e5e8ec;
+  vertical-align: top;
+}
+th { font-size: 0.8rem; color: #5c6672; background: #fafbfc; }
+td button { margin-right: 0.3rem; padding: 0.25rem 0.55rem; font-size: 0.85rem; }
+
+.msg { font-size: 0.85rem; min-height: 1.2em; }
+.msg.err { color: #8a1c1c; }
+.msg.ok  { color: #15663a; }
+
+#r-stats p { margin: 0.75rem 0; font-size: 0.95rem; }
+
+dialog {
+  border: 1px solid #d9dde3;
+  border-radius: 8px;
+  padding: 1.25rem 1.4rem;
+  max-width: 720px;
+  width: 92vw;
+  box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+}
+dialog::backdrop { background: rgba(0,0,0,0.35); }
+dialog h2 { margin-top: 0; }

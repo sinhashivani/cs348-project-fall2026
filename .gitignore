@@ -1,0 +1,14 @@
+# Local tooling
+.claude/
+
+# Python
+venv/
+__pycache__/
+*.pyc
+.env
+
+# Generated database (recreate with: python backend/init_db.py)
+backend/workout.db
+
+# Node
+node_modules/
