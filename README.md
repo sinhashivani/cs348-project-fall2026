@@ -3,6 +3,8 @@
 Database-backed workout tracker. SQLite via stdlib `sqlite3` (raw SQL, no ORM),
 Flask backend, vanilla-TS + Vite frontend.
 
+**Live app:** <http://34.61.67.109> (hosted on a Google Cloud Compute Engine VM through 12/23/2026)
+
 ## Run
 
 **Backend** (in `backend/`):
@@ -70,19 +72,8 @@ and without each index on ~20k workouts.
 
 ## AI Usage
 
-- **Tools used:** Claude Code (Opus 4.7, 1M-context) as the AI assistant.
-- **What AI helped with — Stage 2:** drafted `backend/app.py`, `backend/init_db.py`,
-  and `frontend/src/main.ts` from the project spec; suggested the `EXISTS` subquery
-  for the muscle-group filter; added the input validators and the 400/404 error
-  responses.
-- **What AI helped with — Stage 3:**
-  - Audited every `execute()` / `executemany()` call for `?`-placeholder usage.
-  - Added `total_volume` and `top_exercise` aggregates to `/api/report` so the
-    `idx_we_exercise` index has a query it actually supports.
-  - Wrapped the report's SELECTs in one `BEGIN / COMMIT` read transaction.
-  - Enabled `PRAGMA journal_mode=WAL` and `PRAGMA busy_timeout=5000`.
-  - Wrote the four Stage 3 scripts above and drafted `STAGE3_DEMO.md`.
-- **TODO for me (Ishan) — how I verified and modified AI output:**
-  _Write this section in your own words after your demo run. Describe which
-  outputs you cross-checked against the SQLite / Python docs, which parts you
-  rewrote by hand, and any mistakes AI made that you caught._
+I used two AI tools on this project. Claude, in the claude.ai app, helped me plan the work: it suggested the Workout Tracker idea and the SQLite schema, drafted my Stage 2 database design document and demo script, and wrote the `CLAUDE.md` file and the prompts I gave to my coding assistant. That coding assistant was Claude Code (Opus 4.7, 1M-context), which I ran in VS Code to build the app on top of my Stage 1 setup.
+
+For Stage 2, Claude Code drafted `backend/app.py`, `backend/init_db.py` and the frontend in `frontend/src/main.ts`. It also suggested the `EXISTS` subquery behind the muscle-group filter and added the input validators and the 400/404 error responses. For Stage 3, it audited every `execute()` and `executemany()` call for `?` placeholders, added the `total_volume` and `top_exercise` statistics to `/api/report` so that `idx_we_exercise` supports a real query, wrapped the report's SELECTs in a single read transaction, and turned on WAL mode with a busy timeout. It also wrote the four Stage 3 scripts and drafted `STAGE3_DEMO.md`. Finally, Claude deployed the app to Google Cloud by working in my browser: it set up a budget alert, created the Compute Engine VM, and configured nginx and gunicorn to serve the app.
+
+To check this work, I ran the app locally and went through the full workflow myself: adding, editing and deleting workouts, and confirming that the report's numbers changed after each change. After the deployment, I opened the live site at <http://34.61.67.109> and confirmed that it loads and works the same way.
