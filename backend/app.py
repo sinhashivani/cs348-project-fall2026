@@ -292,7 +292,8 @@ def report():
         stats["total_volume"] = volume_row["total_volume"]
 
         # Top exercise by number of sets across the filtered workouts.
-        # Grouping by we.exercise_id is what idx_we_exercise supports.
+        # Rows are found by workout_id through the composite primary key on
+        # WorkoutExercises (see schema.sql); no extra index is needed here.
         top = conn.execute(
             "SELECT e.name AS exercise_name, SUM(we.sets) AS total_sets "
             "FROM WorkoutExercises we "
